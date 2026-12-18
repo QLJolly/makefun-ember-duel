@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Duel — a three-lane card duel</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="confetti" width="1280" height="720"></canvas>
+
+  <!-- Title screen -->
+  <section id="title-screen" class="screen">
+    <div class="title-kicker">A THREE-LANE CARD DUEL</div>
+    <h1 id="game-title">EMBER&nbsp;DUEL</h1>
+    <p class="title-sub">Out-read Vex, the Lantern Keeper. Her plan is face-up every round — counter it, combo your suits, and burn her lantern down to zero.</p>
+    <div id="title-fan" aria-hidden="true"></div>
+    <div class="title-rules">
+      <div class="rule-chip"><strong>3 lanes</strong><span>Win a lane, deal the difference</span></div>
+      <div class="rule-chip"><strong>Counter wheel</strong><span>Ember burns Thorn · Thorn drinks Tide · Tide douses Ember · Star is wild</span></div>
+      <div class="rule-chip"><strong>Kindred combo</strong><span>Play 2+ of one suit for +2 power each</span></div>
+      <div class="rule-chip"><strong>Energy grows</strong><span>+1 every round, up to 8</span></div>
+    </div>
+    <button id="start-button" class="big-button" type="button">Start the duel</button>
+    <p class="title-controls">Mouse: click a card, then a lane &nbsp;·&nbsp; Keys: 1–5 select · Q/W/E lane · Enter play · Space end turn · X redraw · M mute</p>
+  </section>
+
+  <!-- Table screen -->
+  <section id="table-screen" class="screen hidden">
+    <header id="table-header">
+      <div class="duelist" id="opponent-panel">
+        <div class="portrait portrait-vex" aria-hidden="true">V</div>
+        <div class="duelist-text">
+          <div class="duelist-name">Vex, Lantern Keeper</div>
+          <div class="life-bar"><div id="opponent-life-fill" class="life-fill foe"></div><span id="opponent-life-text" class="life-text">30</span></div>
+        </div>
+      </div>
+      <div id="opponent-hand-wrap">
+        <div class="mini-label">Vex's hand</div>
+        <div id="opponent-hand"></div>
+      </div>
+      <div id="round-badge">
+        <div id="round-text">ROUND 1</div>
+        <div id="energy-text">Energy 3</div>
+      </div>
+      <div class="duelist" id="player-panel">
+        <div class="duelist-text right">
+          <div class="duelist-name">You, Ember Duelist</div>
+          <div class="life-bar"><div id="player-life-fill" class="life-fill hero"></div><span id="player-life-text" class="life-text">30</span></div>
+        </div>
+        <div class="portrait portrait-you" aria-hidden="true">E</div>
+      </div>
+    </header>
+
+    <div id="table-main">
+      <aside id="left-rail">
+        <div class="rail-box" id="intent-box">
+          <div class="rail-title">Vex's intent</div>
+          <p id="intent-text">Vex is studying you…</p>
+        </div>
+        <div class="rail-box" id="wheel-box">
+          <div class="rail-title">Counter wheel</div>
+          <div id="wheel-diagram"></div>
+          <p class="rail-note">Countering suit: ×1.5 power. Countered: −2. Star: +2 vs anything.</p>
+        </div>
+        <div class="rail-box" id="log-box">
+          <div class="rail-title">Duel log</div>
+          <ul id="duel-log"></ul>
+        </div>
+      </aside>
+
+      <div id="lanes"></div>
+
+      <aside id="right-rail">
+        <div class="rail-box" id="score-box">
+          <div class="rail-title">Life</div>
+          <div class="score-row"><span class="score-name foe-name">Vex</span><span id="score-opponent" class="score-num foe-num">30</span></div>
+          <div class="score-row"><span class="score-name hero-name">You</span><span id="score-player" class="score-num hero-num">30</span></div>
+          <div id="energy-pips" aria-label="energy"></div>
+        </div>
+        <div class="rail-box" id="combo-box">
+          <div class="rail-title">Kindred combo</div>
+          <p id="combo-text">Play two cards of one suit this round: +2 power each. Three of a suit: +4 each.</p>
+        </div>
+        <button id="redraw-button" class="rail-button" type="button">Redraw selected (X)</button>
+        <button id="end-turn-button" class="rail-button primary" type="button">End turn — clash! (Space)</button>
+        <div class="rail-button-row">
+          <button id="help-button" class="rail-button small" type="button">Help (H)</button>
+          <button id="mute-button" class="rail-button small" type="button">Sound: on (M)</button>
+        </div>
+      </aside>
+    </div>
+
+    <div id="hand-wrap">
+      <div id="hand-label">Your hand — click a card, then a lane slot</div>
+      <div id="player-hand"></div>
+    </div>
+    <div id="floater-layer"></div>
+  </section>
+
+  <!-- End screen overlay -->
+  <section id="end-screen" class="screen hidden">
+    <div id="end-card">
+      <div id="end-kicker">THE LANTERNS DIM</div>
+      <h2 id="end-title">VICTORY</h2>
+      <p id="end-subtitle">Vex's lantern gutters out.</p>
+      <div id="end-stats"></div>
+      <div class="end-buttons">
+        <button id="rematch-button" class="big-button" type="button">Rematch</button>
+        <button id="title-button" class="big-button ghost" type="button">Title</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Help overlay -->
+  <section id="help-overlay" class="screen hidden">
+    <div id="help-card">
+      <h2>How to duel</h2>
+      <ul>
+        <li>Each round Vex commits up to three cards face-up — that is her whole plan. Read it and counter.</li>
+        <li>Play your cards into the three lanes, paying energy. Energy grows by 1 each round (max 8). Click a played card to take it back before the clash.</li>
+        <li>When you end the turn, lanes clash: higher effective power wins and deals the difference as damage (the lantern shield caps one lane at 6). An unopposed card deals its power, up to that cap. Both lanterns start at 30 life.</li>
+        <li>Ember burns Thorn, Thorn drinks Tide, Tide douses Ember. Countering multiplies power by 1.5; being countered costs 2. Star is wild: +2 against any suit.</li>
+        <li>Kindred combo: two played cards of one suit gain +2 power each; three gain +4 each.</li>
+        <li>Abilities — Surge: +3 while behind on life. Guard: halve damage from a lost lane. Drain: heal 2 when the lane is won. Pierce: ignore the countered penalty.</li>
+        <li>Once per round you may redraw a hand card. First lantern to 0 life loses; after round 12 the higher life wins.</li>
+      </ul>
+      <button id="help-close-button" class="big-button" type="button">Back to the duel</button>
+    </div>
+  </section>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
